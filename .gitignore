@@ -1,0 +1,5 @@
+server_storage/*
+!server_storage/.gitkeep
+__pycache__/
+*.pyc
+*.part

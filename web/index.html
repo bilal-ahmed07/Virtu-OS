@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Virtu OS</title>
+<style>
+:root{--bg:#f6f7f9;--surface:#fff;--text:#14181f;--muted:#566070;--line:#dfe3e9;--accent:#1d4ed8;--on-accent:#fff;--danger:#b42318;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--surface:#161b22;--text:#e6edf3;--muted:#9aa5b1;--line:#2a313c;--accent:#4f83f1;--on-accent:#0b1220;--danger:#f97066;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+header{background:var(--surface);border-bottom:1px solid var(--line)}
+.bar{max-width:900px;margin:0 auto;padding:0 20px;height:58px;display:flex;align-items:center;justify-content:space-between}
+.brand{font-weight:700}.brand span{color:var(--accent)}
+main{max-width:900px;margin:0 auto;padding:24px 20px}
+button{font:inherit;cursor:pointer;border-radius:6px;padding:8px 14px;border:1px solid var(--line);background:var(--surface);color:var(--text)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+button.link{border:0;background:none;color:var(--accent);padding:2px 6px}
+button.danger{color:var(--danger)}
+input{font:inherit;padding:9px 12px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--text);width:100%}
+.login{max-width:360px;margin:12vh auto;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:28px}
+.login h1{font-size:22px;margin:0 0 4px}.login p{color:var(--muted);margin:0 0 18px}
+.err{color:var(--danger);min-height:22px;margin:10px 0 0}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:14px}
+.crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:2px}
+.crumbs span{color:var(--muted)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.panel.drag{outline:2px dashed var(--accent);outline-offset:-6px}
+.row{display:grid;grid-template-columns:1fr 90px 130px;gap:12px;align-items:center;padding:11px 16px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row.head{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.act{text-align:right}
+.empty{padding:36px;text-align:center;color:var(--muted)}
+.prog{height:6px;background:var(--line);border-radius:3px;margin:0 0 14px;overflow:hidden;display:none}
+.prog div{height:100%;width:0;background:var(--accent)}
+.note{color:var(--muted);font-size:13px;margin-top:10px}
+[hidden]{display:none!important}
+@media(max-width:560px){.row{grid-template-columns:1fr 80px}.row .when{display:none}}
+</style>
+</head>
+<body>
+<header><div class="bar"><div class="brand">Virtu<span>OS</span></div><button id="logout" class="link" hidden>Sign out</button></div></header>
+<main>
+<section id="login" class="login" hidden>
+<h1>Sign in</h1><p>Enter the password shown on the host computer.</p>
+<input id="pw" type="password" placeholder="Password" autocomplete="current-password">
+<div class="err" id="loginErr"></div>
+<button class="primary" id="loginBtn" style="width:100%;margin-top:6px">Sign in</button>
+</section>
+
+<section id="app" hidden>
+<div class="tools">
+<div class="crumbs" id="crumbs"></div>
+<div><button id="mk">New folder</button> <button class="primary" id="up">Upload</button><input id="file" type="file" multiple hidden></div>
+</div>
+<div class="prog" id="prog"><div></div></div>
+<div class="err" id="appErr"></div>
+<div class="panel" id="panel"></div>
+<div class="note">Drag files onto the list to upload them.</div>
+</section>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+let cwd="";
+const join=(a,b)=>a?a+"/"+b:b;
+const size=n=>n<1024?n+" B":n<1048576?(n/1024).toFixed(1)+" KB":n<1073741824?(n/1048576).toFixed(1)+" MB":(n/1073741824).toFixed(2)+" GB";
+const show=ok=>{$("#login").hidden=ok;$("#app").hidden=!ok;$("#logout").hidden=!ok};
+const say=m=>{$("#appErr").textContent=m||""};
+
+async function api(url,opts){
+  const r=await fetch(url,opts);
+  let d={};try{d=await r.json()}catch(e){}
+  if(r.status===401&&!url.includes("login")){show(false);throw new Error("Please sign in.")}
+  if(!r.ok)throw new Error(d.error||"Something went wrong.");
+  return d;
+}
+async function login(){
+  $("#loginErr").textContent="";
+  try{await api("/api/login",{method:"POST",body:JSON.stringify({password:$("#pw").value})});$("#pw").value="";show(true);load("")}
+  catch(e){$("#loginErr").textContent=e.message}
+}
+async function load(p){
+  say();
+  try{const d=await api("/api/list?path="+encodeURIComponent(p));cwd=d.path;render(d.items)}
+  catch(e){if(!$("#app").hidden)say(e.message)}
+}
+function btn(text,cls,fn){const b=document.createElement("button");b.className=cls;b.textContent=text;b.onclick=fn;return b}
+function render(items){
+  const c=$("#crumbs");c.replaceChildren();
+  const parts=cwd?cwd.split("/"):[];
+  c.append(btn("Home","link",()=>load("")));
+  parts.forEach((p,i)=>{const s=document.createElement("span");s.textContent="/";c.append(s,btn(p,"link",()=>load(parts.slice(0,i+1).join("/"))))});
+  const panel=$("#panel");panel.replaceChildren();
+  if(!items.length){const e=document.createElement("div");e.className="empty";e.textContent="This folder is empty.";panel.append(e);return}
+  const h=document.createElement("div");h.className="row head";
+  for(const t of ["Name","Size","Actions"]){const s=document.createElement("span");s.textContent=t;if(t==="Actions")s.className="act";h.append(s)}
+  panel.append(h);
+  for(const it of items){
+    const r=document.createElement("div");r.className="row";
+    const n=document.createElement("div");n.className="name";
+    if(it.dir)n.append(btn(it.name+"/","link",()=>load(join(cwd,it.name))));else n.textContent=it.name;
+    const s=document.createElement("span");s.textContent=it.dir?"—":size(it.size);
+    const a=document.createElement("div");a.className="act";
+    if(!it.dir){const l=document.createElement("a");l.href="/api/download?path="+encodeURIComponent(join(cwd,it.name));l.textContent="Download";l.style.cssText="color:var(--accent);margin-right:10px;text-decoration:none";a.append(l)}
+    a.append(btn("Delete","link danger",()=>del(it)));
+    r.append(n,s,a);panel.append(r);
+  }
+}
+async function del(it){
+  if(!confirm("Delete '"+it.name+"'?"))return;
+  try{await api("/api/delete?path="+encodeURIComponent(join(cwd,it.name)),{method:"POST"});load(cwd)}catch(e){say(e.message)}
+}
+async function mkdir(){
+  const name=prompt("Folder name");if(!name)return;
+  try{await api("/api/mkdir?path="+encodeURIComponent(cwd)+"&name="+encodeURIComponent(name),{method:"POST"});load(cwd)}catch(e){say(e.message)}
+}
+function sendOne(file){
+  return new Promise((ok,fail)=>{
+    const x=new XMLHttpRequest();
+    x.open("POST","/api/upload?path="+encodeURIComponent(cwd)+"&name="+encodeURIComponent(file.name));
+    x.upload.onprogress=e=>{if(e.lengthComputable)$("#prog div").style.width=(e.loaded/e.total*100)+"%"};
+    x.onload=()=>{if(x.status===200)ok();else{let m="Upload failed.";try{m=JSON.parse(x.responseText).error}catch(e){}fail(new Error(file.name+": "+m))}};
+    x.onerror=()=>fail(new Error(file.name+": connection lost."));
+    x.send(file);
+  });
+}
+async function upload(files){
+  say();const bar=$("#prog");bar.style.display="block";
+  try{for(const f of files){$("#prog div").style.width="0";await sendOne(f)}}catch(e){say(e.message)}
+  bar.style.display="none";load(cwd);
+}
+$("#loginBtn").onclick=login;
+$("#pw").onkeydown=e=>{if(e.key==="Enter")login()};
+$("#logout").onclick=()=>{document.cookie="virtu_session=; Max-Age=0; Path=/";show(false)};
+$("#mk").onclick=mkdir;
+$("#up").onclick=()=>$("#file").click();
+$("#file").onchange=e=>{if(e.target.files.length)upload([...e.target.files]);e.target.value=""};
+const pn=$("#panel");
+pn.ondragover=e=>{e.preventDefault();pn.classList.add("drag")};
+pn.ondragleave=()=>pn.classList.remove("drag");
+pn.ondrop=e=>{e.preventDefault();pn.classList.remove("drag");if(e.dataTransfer.files.length)upload([...e.dataTransfer.files])};
+(async()=>{try{await api("/api/list?path=");show(true);load("")}catch(e){show(false)}})();
+</script>
+</body>
+</html>
