@@ -114,3 +114,7 @@ Virtu OS is designed for trusted local networks.
 - No HTTPS, user accounts, file renaming or folder download
 - Uploads with an existing name overwrite the old file
 - The sign-in session list is cleared whenever the server restarts
+
+## License
+
+Released under the [MIT License](LICENSE).
