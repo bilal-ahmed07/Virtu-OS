@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Virtu OS — File sharing on your local network</title>
+<style>
+:root{--bg:#f6f7f9;--surface:#fff;--text:#14181f;--muted:#566070;--line:#dfe3e9;--accent:#1d4ed8;--accent-text:#fff;--term:#0f172a;--term-text:#d6deeb;--ok:#4ade80;--prompt:#7aa2f7;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1117;--surface:#161b22;--text:#e6edf3;--muted:#9aa5b1;--line:#2a313c;--accent:#4f83f1;--accent-text:#0b1220;--term:#010409;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1117;--surface:#161b22;--text:#e6edf3;--muted:#9aa5b1;--line:#2a313c;--accent:#4f83f1;--accent-text:#0b1220;--term:#010409;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+header{border-bottom:1px solid var(--line);background:var(--surface)}
+nav{display:flex;align-items:center;justify-content:space-between;height:60px}
+.brand{font-weight:700;letter-spacing:-.01em}
+.brand span{color:var(--accent)}
+nav a{color:var(--muted);text-decoration:none;margin-left:20px;font-size:15px}
+nav a:hover{color:var(--text)}
+.hero{padding:72px 0 56px;display:grid;grid-template-columns:1.1fr 1fr;gap:40px;align-items:center}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.1;margin:0 0 16px;letter-spacing:-.02em}
+.lead{color:var(--muted);font-size:18px;margin:0 0 28px;max-width:30em}
+.btn{display:inline-block;padding:11px 20px;border-radius:6px;font-weight:600;text-decoration:none;font-size:15px;border:1px solid var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-text)}
+.btn.ghost{color:var(--accent);margin-left:10px}
+.term{background:var(--term);border-radius:8px;border:1px solid var(--line);overflow:hidden}
+.term-bar{padding:10px 14px;border-bottom:1px solid #263041;color:#8b97a8;font:12px ui-monospace,Menlo,Consolas,monospace}
+.term pre{margin:0;padding:16px;color:var(--term-text);font:13.5px/1.7 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-x:auto}
+.p{color:var(--prompt)}.g{color:var(--ok)}
+section{padding:56px 0;border-top:1px solid var(--line)}
+h2{font-size:28px;letter-spacing:-.01em;margin:0 0 8px}
+.sub{color:var(--muted);margin:0 0 32px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:22px}
+.card h3{margin:0 0 6px;font-size:17px}
+.card p{margin:0;color:var(--muted);font-size:15px}
+.steps{counter-reset:s;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:0;list-style:none;margin:0}
+.steps li{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:22px;counter-increment:s}
+.steps li::before{content:counter(s);display:inline-flex;width:28px;height:28px;align-items:center;justify-content:center;border-radius:50%;background:var(--accent);color:var(--accent-text);font-weight:700;font-size:14px;margin-bottom:10px}
+.steps b{display:block;margin-bottom:4px}
+.steps span{color:var(--muted);font-size:15px}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:520px}
+th,td{text-align:left;padding:12px 16px;border-bottom:1px solid var(--line);font-size:15px}
+th{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+tr:last-child td{border-bottom:0}
+code{font:14px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:1px 6px}
+.code{background:var(--term);color:var(--term-text);border-radius:8px;padding:18px;font:14px/1.7 ui-monospace,Menlo,Consolas,monospace;overflow-x:auto;margin:0 0 14px}
+footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-size:14px;background:var(--surface)}
+@media(max-width:780px){.hero{grid-template-columns:1fr;padding-top:44px}.grid,.steps{grid-template-columns:1fr}nav a{margin-left:14px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><nav>
+<div class="brand">Virtu<span>OS</span></div>
+<div><a href="#features">Features</a><a href="#how">How it works</a><a href="#commands">Actions</a><a href="#start">Quick start</a></div>
+</nav></div></header>
+
+<main>
+<div class="wrap hero">
+<div>
+<h1>Share files across your local network.</h1>
+<p class="lead">Virtu OS is a private file hub that runs on one computer. Everyone else on your network opens a link in their browser to browse, upload and download files. There is nothing for them to install or run.</p>
+<a class="btn primary" href="#start">Get started</a><a class="btn ghost" href="#commands">What you can do</a>
+</div>
+<div class="term" aria-label="Example session">
+<div class="term-bar">host computer</div>
+<pre><span class="p">$</span> python server.py
+<span class="g">[+] Storage folder : server_storage</span>
+<span class="g">[+] Password       : 7Kq2xTn9Lw4s</span>
+<span class="g">[+] Share this link: http://192.168.0.108:8200</span></pre>
+</div>
+</div>
+
+<section id="features"><div class="wrap">
+<h2>Built for simple, safe sharing</h2>
+<p class="sub">Everything you need to move files between machines, nothing you don’t.</p>
+<div class="grid">
+<div class="card"><h3>Nothing to install</h3><p>Visitors use a normal web browser. No scripts to download, no software to run, no security warnings.</p></div>
+<div class="card"><h3>Sandboxed storage</h3><p>Every path is resolved and checked, so clients can never leave the server’s storage folder.</p></div>
+<div class="card"><h3>Streamed transfers</h3><p>Files move in chunks with a live progress bar, so large uploads don’t fill memory.</p></div>
+<div class="card"><h3>Password protected</h3><p>A password and a secure session cookie keep strangers on the network out.</p></div>
+<div class="card"><h3>Safe writes</h3><p>Uploads land in a temporary file first, so a dropped connection never leaves a broken file.</p></div>
+<div class="card"><h3>Zero dependencies</h3><p>The host needs only Python’s standard library. Nobody else needs anything.</p></div>
+</div></div></section>
+
+<section id="how"><div class="wrap">
+<h2>How it works</h2>
+<p class="sub">One host, many browsers, port 8200.</p>
+<ol class="steps">
+<li><b>Host starts it</b><span>One person runs the server and shares the address it prints.</span></li>
+<li><b>Open the link</b><span>Anyone on the network visits it in a browser and signs in with the password.</span></li>
+<li><b>Share files</b><span>Browse folders, upload by drag and drop, and download with one click.</span></li>
+</ol>
+</div></section>
+
+<section id="commands"><div class="wrap">
+<h2>What you can do</h2>
+<p class="sub">Everything happens in the browser.</p>
+<div class="scroll"><table>
+<thead><tr><th>Action</th><th>Who</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>Sign in</td><td>Everyone</td><td>Enter the password the host shares with you</td></tr>
+<tr><td>Browse</td><td>Everyone</td><td>Open folders and move around with the path bar</td></tr>
+<tr><td>Upload</td><td>Everyone</td><td>Pick files or drag them onto the list</td></tr>
+<tr><td>Download</td><td>Everyone</td><td>Save any file with one click</td></tr>
+<tr><td>New folder / Delete</td><td>Everyone</td><td>Organize files; only empty folders can be deleted</td></tr>
+<tr><td>Run the server</td><td>Host only</td><td>Start <code>server.py</code> on one computer</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section id="start"><div class="wrap">
+<h2>Quick start</h2>
+<p class="sub">Only the host needs Python 3.8 or newer.</p>
+<pre class="code"># host: run once on the computer that stores the files
+python server.py</pre>
+<pre class="code"># everyone else: open the printed link in a browser
+http://192.168.0.108:8200</pre>
+<p class="sub">Traffic is not encrypted, so use Virtu OS only on networks you trust.</p>
+</div></section>
+</main>
+
+<footer><div class="wrap">Virtu OS — a LAN file sharing project.</div></footer>
+</body>
+</html>
